@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>D&D Мини-кампания — Память Героя</title>
+  <style>
+    :root{
+      --bg0:#0f0c07;
+      --bg1:#2a1f12;
+      --paper:#e7d8b8;
+      --paper2:#d8c59c;
+      --ink:#2a1f12;
+      --gold:#caa04a;
+      --teal:#2ee6d6; /* лёгкий акцент, если хочется “магии” */
+      --shadow: rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      color:var(--paper);
+      font-family: ui-serif, Georgia, "Times New Roman", serif;
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(46,230,214,.10), transparent 55%),
+        radial-gradient(1000px 700px at 80% 20%, rgba(202,160,74,.16), transparent 55%),
+        radial-gradient(900px 700px at 50% 90%, rgba(0,0,0,.55), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    /* canvas particles */
+    #fx{
+      position:fixed; inset:0;
+      pointer-events:none;
+      opacity:.8;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,.25));
+      z-index:1;
+    }
+
+    .wrap{
+      position:relative;
+      z-index:2;
+      max-width:980px;
+      margin:0 auto;
+      padding:18px 14px 70px;
+    }
+
+    header{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      margin:10px 0 18px;
+    }
+
+    .brand{
+      display:flex; flex-direction:column; gap:4px;
+    }
+    .brand .kicker{
+      font-size:12px; letter-spacing:.18em; text-transform:uppercase;
+      color:rgba(231,216,184,.78);
+    }
+    .brand .title{
+      font-size:22px;
+      font-weight:700;
+      color:var(--paper);
+      text-shadow:0 8px 18px var(--shadow);
+    }
+
+    .controls{
+      display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;
+    }
+    .btn{
+      border:none;
+      padding:10px 12px;
+      border-radius:14px;
+      color:var(--paper);
+      background:rgba(231,216,184,.09);
+      box-shadow: 0 10px 24px rgba(0,0,0,.25);
+      cursor:pointer;
+      transition:.18s transform, .18s background, .18s box-shadow;
+      font-family:inherit;
+      font-size:14px;
+      display:inline-flex; align-items:center; gap:8px;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:hover{ transform: translateY(-1px); background:rgba(231,216,184,.13); }
+    .btn:active{ transform: translateY(0px); }
+    .btn.primary{
+      background: linear-gradient(180deg, rgba(202,160,74,.36), rgba(202,160,74,.18));
+      border:1px solid rgba(202,160,74,.28);
+    }
+    .btn.danger{
+      background: linear-gradient(180deg, rgba(255,120,120,.18), rgba(255,120,120,.08));
+      border:1px solid rgba(255,120,120,.18);
+    }
+
+    .panel{
+      background: radial-gradient(1200px 700px at 30% 0%, rgba(255,255,255,.06), transparent 55%),
+                  linear-gradient(180deg, rgba(231,216,184,.10), rgba(231,216,184,.04));
+      border:1px solid rgba(231,216,184,.18);
+      border-radius: var(--radius);
+      padding:16px 14px;
+      box-shadow: 0 16px 46px rgba(0,0,0,.28);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .paper{
+      margin-top:14px;
+      background:
+        radial-gradient(900px 520px at 50% 10%, rgba(0,0,0,.08), transparent 60%),
+        radial-gradient(1100px 700px at 50% 100%, rgba(0,0,0,.15), transparent 60%),
+        linear-gradient(180deg, var(--paper), var(--paper2));
+      color:var(--ink);
+      border:1px solid rgba(0,0,0,.10);
+      border-radius: var(--radius);
+      padding:18px 14px;
+      box-shadow: 0 18px 56px rgba(0,0,0,.35);
+      position:relative;
+      overflow:hidden;
+    }
+    .paper:before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        repeating-linear-gradient(  0deg, rgba(0,0,0,.018), rgba(0,0,0,.018) 1px, transparent 1px, transparent 4px),
+        radial-gradient(900px 520px at 20% 20%, rgba(46,230,214,.10), transparent 60%),
+        radial-gradient(900px 520px at 80% 30%, rgba(202,160,74,.14), transparent 60%);
+      mix-blend-mode:multiply;
+      opacity:.85;
+      pointer-events:none;
+    }
+    .paper > *{ position:relative; z-index:1; }
+
+    h2{
+      margin:0 0 10px;
+      font-size:20px;
+      letter-spacing:.02em;
+    }
+    h3{
+      margin:14px 0 8px;
+      font-size:16px;
+    }
+    p{ margin:8px 0; line-height:1.55; }
+    .muted{ color: rgba(42,31,18,.72); }
+    .hr{ height:1px; background: rgba(42,31,18,.14); margin:14px 0; }
+
+    .tagrow{
+      display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;
+    }
+    .tag{
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      background: rgba(42,31,18,.06);
+      border:1px solid rgba(42,31,18,.12);
+    }
+    .tag.glow{
+      border-color: rgba(46,230,214,.25);
+      box-shadow: 0 0 0 2px rgba(46,230,214,.08) inset;
+    }
+
+    /* Sections */
+    .screen{ display:none; }
+    .screen.active{ display:block; }
+
+    .choices{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:10px;
+      margin-top:12px;
+    }
+    @media (min-width:680px){
+      .choices{ grid-template-columns: 1fr 1fr 1fr; }
+    }
+    .choice{
+      background: rgba(42,31,18,.06);
+      border:1px solid rgba(42,31,18,.12);
+      border-radius: 16px;
+      padding:12px 12px;
+      cursor:pointer;
+      transition:.16s transform, .16s background;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .choice:hover{ transform: translateY(-1px); background: rgba(42,31,18,.08); }
+    .choice b{ display:block; margin-bottom:6px; }
+    .choice small{ color: rgba(42,31,18,.70); }
+
+    /* Memory game */
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+      margin-top:12px;
+    }
+    @media (max-width:520px){
+      .grid{ grid-template-columns: repeat(3, 1fr); }
+    }
+    .card{
+      position:relative;
+      border-radius: 16px;
+      height: 120px;
+      cursor:pointer;
+      transform-style: preserve-3d;
+      transition: transform .42s cubic-bezier(.2,.75,.2,1);
+      box-shadow: 0 12px 26px rgba(0,0,0,.22);
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+      outline:none;
+    }
+    .card:focus-visible{ box-shadow: 0 0 0 3px rgba(46,230,214,.35), 0 12px 26px rgba(0,0,0,.22); }
+    .card.flipped{ transform: rotateY(180deg); }
+    .face{
+      position:absolute; inset:0;
+      border-radius:16px;
+      backface-visibility:hidden;
+      overflow:hidden;
+      display:flex; align-items:center; justify-content:center;
+      border:1px solid rgba(231,216,184,.18);
+    }
+    .front{
+      background:
+        radial-gradient(300px 180px at 30% 20%, rgba(255,255,255,.12), transparent 60%),
+        linear-gradient(180deg, rgba(231,216,184,.18), rgba(231,216,184,.06));
+      color:rgba(231,216,184,.92);
+    }
+    .rune{
+      width:68px; height:68px;
+      border-radius: 18px;
+      display:flex; align-items:center; justify-content:center;
+      background: rgba(0,0,0,.18);
+      border:1px solid rgba(231,216,184,.18);
+      box-shadow: 0 0 0 2px rgba(202,160,74,.10) inset;
+      font-size:28px;
+      position:relative;
+    }
+    .rune:after{
+      content:"";
+      position:absolute; inset:-10px;
+      border-radius: 22px;
+      background: radial-gradient(closest-side, rgba(46,230,214,.16), transparent 65%);
+      opacity:.55;
+      filter: blur(2px);
+      pointer-events:none;
+    }
+
+    .back{
+      transform: rotateY(180deg);
+      background: linear-gradient(180deg, rgba(231,216,184,.10), rgba(231,216,184,.04));
+      position:relative;
+    }
+    .back img{
+      width:100%; height:100%;
+      object-fit:cover;
+      display:block;
+      filter: saturate(1.05) contrast(1.03);
+    }
+    .back:after{
+      content:"";
+      position:absolute; inset:0;
+      background: radial-gradient(260px 180px at 50% 40%, rgba(46,230,214,.18), transparent 62%);
+      mix-blend-mode: screen;
+      opacity:.55;
+      pointer-events:none;
+    }
+    .card.matched{
+      box-shadow: 0 0 0 3px rgba(202,160,74,.28), 0 16px 40px rgba(0,0,0,.24);
+    }
+    .subcontrols{
+      display:flex; gap:10px; flex-wrap:wrap;
+      margin-top:12px;
+    }
+
+    .inputrow{
+      display:flex; gap:10px; flex-wrap:wrap;
+      align-items:center;
+      margin-top:10px;
+    }
+    input[type="file"]{
+      max-width:100%;
+      font-family:inherit;
+    }
+    .note{
+      font-size:13px;
+      color: rgba(42,31,18,.72);
+      margin-top:6px;
+    }
+
+    .answer{
+      display:flex; gap:10px; flex-wrap:wrap;
+      margin-top:10px;
+    }
+    .answer input{
+      flex:1;
+      min-width: 220px;
+      padding:10px 12px;
+      border-radius: 14px;
+      border:1px solid rgba(42,31,18,.18);
+      background: rgba(255,255,255,.75);
+      outline:none;
+      font-family:inherit;
+      font-size:14px;
+    }
+    .answer input:focus{
+      box-shadow: 0 0 0 3px rgba(46,230,214,.22);
+      border-color: rgba(46,230,214,.45);
+    }
+
+    .toast{
+      margin-top:10px;
+      padding:10px 12px;
+      border-radius: 14px;
+      border:1px solid rgba(42,31,18,.12);
+      background: rgba(42,31,18,.05);
+      display:none;
+    }
+    .toast.show{ display:block; }
+
+    footer{
+      margin-top:14px;
+      color: rgba(231,216,184,.70);
+      font-size:12px;
+      text-align:center;
+    }
+  </style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="kicker">мини-кампания</div>
+      <div class="title">Зал Воспоминаний — Путь Героя</div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="btnMusic" aria-pressed="false">🎵 Музыка: выкл</button>
+      <button class="btn" id="btnRestart">↻ Сначала</button>
+    </div>
+  </header>
+
+  <div class="panel">
+    <p style="margin:0">
+      <b>Совет Мастера Подземелий:</b> лучше проходить не спеша. Это не гонка — это магия пути.
+    </p>
+  </div>
+
+  <!-- SCREEN: PROLOG -->
+  <section class="paper screen active" id="sProlog">
+    <h2>📜 Пролог</h2>
+    <p>
+      Добро пожаловать, Путник.<br/>
+      Этот мир открылся именно тебе — и не случайно.
+    </p>
+    <p>
+      Перед тобой путь испытаний. Каждая победа — шаг ближе к финалу.
+      Читай внимательно, делай выборы, проходи мини-игры.
+    </p>
+    <div class="tagrow">
+      <span class="tag">D&amp;D атмосфера</span>
+      <span class="tag glow">Руны и магия</span>
+      <span class="tag">Мини-игры</span>
+    </div>
+    <div class="hr"></div>
+    <button class="btn primary" id="goChar">➡️ Начать путь</button>
+  </section>
+
+  <!-- SCREEN: CHARACTER -->
+  <section class="paper screen" id="sChar">
+    <h2>🎒 Персонаж</h2>
+    <p class="muted">Выбери класс. Он влияет только на атмосферные реплики (без сложных цифр).</p>
+
+    <div class="choices" id="classChoices">
+      <div class="choice" data-class="warrior" tabindex="0" role="button" aria-label="Выбрать класс Воин">
+        <b>1️⃣ Воин</b>
+        <small>сила, упорство, защита</small>
+      </div>
+      <div class="choice" data-class="mage" tabindex="0" role="button" aria-label="Выбрать класс Маг">
+        <b>2️⃣ Маг</b>
+        <small>ум, внимание, хитрость</small>
+      </div>
+      <div class="choice" data-class="rogue" tabindex="0" role="button" aria-label="Выбрать класс Плут">
+        <b>3️⃣ Плут</b>
+        <small>скорость, логика, нестандарт</small>
+      </div>
+    </div>
+
+    <div class="toast" id="classToast"></div>
+
+    <div class="hr"></div>
+    <button class="btn primary" id="goMemory" disabled>➡️ Войти в Зал Воспоминаний</button>
+  </section>
+
+  <!-- SCREEN: MEMORY -->
+  <section class="paper screen" id="sMemory">
+    <h2>🗺 Локация 1 — Зал Воспоминаний</h2>
+    <p>
+      Перед тобой восемь рун. Каждая руна скрывает образ из прошлого.
+      Руны созданы попарно. Найди все <b>4 пары</b>, чтобы открыть путь дальше.
+    </p>
+
+    <h3>📸 Загрузить ваши 4 фото (рекомендуется)</h3>
+    <p class="muted" style="margin-top:0">
+      Выбери <b>ровно 4 изображения</b>. Игра автоматически сделает по две копии каждого фото (получится 8 карточек).
+      Фото остаются только на твоём устройстве (никуда не отправляются).
+    </p>
+    <div class="inputrow">
+      <input id="photoInput" type="file" accept="image/*" multiple />
+      <button class="btn" id="useRunes">🔮 Играть без фото</button>
+    </div>
+    <div class="note" id="photoNote">Пока фото не выбраны — будут рунические символы.</div>
+
+    <div class="subcontrols">
+      <button class="btn primary" id="startMemory">▶️ Начать испытание</button>
+      <button class="btn danger" id="resetMemory" disabled>⟲ Сбросить</button>
+      <button class="btn" id="hintMemory" disabled>✨ Подсказка (1 раз)</button>
+    </div>
+
+    <div class="grid" id="grid" aria-label="Поле игры Найди пару"></div>
+
+    <div class="toast" id="memoryToast"></div>
+
+    <div class="hr"></div>
+    <button class="btn primary" id="goRiddle" disabled>➡️ К Локации 2</button>
+  </section>
+
+  <!-- SCREEN: RIDDLE -->
+  <section class="paper screen" id="sRiddle">
+    <h2>🗺 Локация 2 — Зал Хранителя</h2>
+    <p>
+      Хранитель выходит из тени и произносит загадку:
+    </p>
+    <p style="font-size:18px; margin-top:10px">
+      <b>Я без тела, но живу.<br/>
+      Я без языка, но говорю.<br/>
+      Я исчезаю, если меня забыли.</b>
+    </p>
+    <p class="muted">Ответ одним словом.</p>
+
+    <div class="answer">
+      <input id="riddleInput" placeholder="Твой ответ…" />
+      <button class="btn primary" id="checkRiddle">Проверить</button>
+    </div>
+    <div class="toast" id="riddleToast"></div>
+
+    <div class="hr"></div>
+    <button class="btn primary" id="goChoice" disabled>➡️ К Локации 3</button>
+  </section>
+
+  <!-- SCREEN: CHOICE -->
+  <section class="paper screen" id="sChoice">
+    <h2>🗺 Локация 3 — Перекрёсток</h2>
+    <p>
+      Перед тобой три пути. Любой выбор — правильный.
+      Главное — почему ты его выбираешь.
+    </p>
+
+    <div class="choices" id="pathChoices">
+      <div class="choice" data-path="A" tabindex="0" role="button">
+        <b>A — путь силы</b>
+        <small>стойкость, уверенность, шаг вперёд</small>
+      </div>
+      <div class="choice" data-path="B" tabindex="0" role="button">
+        <b>B — путь разума</b>
+        <small>мудрость, ясность, точность</small>
+      </div>
+      <div class="choice" data-path="C" tabindex="0" role="button">
+        <b>C — путь сердца</b>
+        <small>тепло, верность, искренность</small>
+      </div>
+    </div>
+
+    <div class="answer">
+      <input id="whyInput" placeholder="Почему ты выбрал этот путь? (можно коротко)" />
+      <button class="btn primary" id="lockChoice" disabled>Закрепить выбор</button>
+    </div>
+
+    <div class="toast" id="choiceToast"></div>
+
+    <div class="hr"></div>
+    <button class="btn primary" id="goFinal" disabled>👑 К финалу</button>
+  </section>
+
+  <!-- SCREEN: FINAL -->
+  <section class="paper screen" id="sFinal">
+    <h2>👑 Финал</h2>
+    <p class="muted" id="finalMeta"></p>
+    <div class="hr"></div>
+
+    <p style="font-size:18px; margin-top:0"><b>🎆 С НОВЫМ ГОДОМ, МОЙ ГЕРОЙ! 🎆</b></p>
+    <p>
+      Ты прошёл все испытания,<br/>
+      одолел каждую мини-игру<br/>
+      и доказал, что вера, сила и сердце —<br/>
+      твои главные артефакты.
+    </p>
+    <p>
+      Я всегда верю в тебя.<br/>
+      Даже когда путь кажется сложным,<br/>
+      ты находишь выход<br/>
+      и идёшь дальше.
+    </p>
+    <p>
+      Твоя кампания завершена победой.<br/>
+      А впереди — новый уровень,<br/>
+      новые свершения<br/>
+      и целый год, полный чудес.
+    </p>
+    <p style="font-size:18px"><b>✨ Ты можешь открыть свой заветный подарок. ✨</b></p>
+
+    <div class="hr"></div>
+    <button class="btn primary" id="celebrate">✨ Волшебный эффект</button>
+  </section>
+
+  <footer>Сделано как маленький свиток-приключение. Музыка генерируется на устройстве (без файлов).</footer>
+</div>
+
+<script>
+(() => {
+  // ---------- tiny helpers ----------
+  const $ = (id) => document.getElementById(id);
+  const screens = ["sProlog","sChar","sMemory","sRiddle","sChoice","sFinal"].map($);
+
+  function show(id){
+    screens.forEach(s => s.classList.toggle("active", s.id === id));
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  function toast(el, msg, good=true){
+    el.textContent = msg;
+    el.style.borderColor = good ? "rgba(46,230,214,.35)" : "rgba(180,60,60,.25)";
+    el.style.background = good ? "rgba(46,230,214,.10)" : "rgba(180,60,60,.08)";
+    el.classList.add("show");
+  }
+  function clearToast(el){ el.classList.remove("show"); el.textContent=""; }
+
+  // ---------- state ----------
+  const state = {
+    cls: null,
+    photos: [],       // 4 dataURLs
+    deck: [],         // 8 cards objects
+    flipped: [],      // indices
+    matched: new Set(),
+    lock: false,
+    hintUsed: false,
+    riddleOk: false,
+    path: null,
+    why: "",
+    audioOn: false
+  };
+
+  // ---------- Music (WebAudio, no copyrighted files) ----------
+  let audioCtx, master, padGain, pulseGain, isStarted = false;
+
+  function ensureAudio(){
+    if(isStarted) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    master = audioCtx.createGain();
+    master.gain.value = 0.0;
+    master.connect(audioCtx.destination);
+
+    // Ambient pad: slow detuned triangle
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const osc3 = audioCtx.createOscillator();
+    osc1.type = "triangle"; osc2.type = "triangle"; osc3.type = "sine";
+    osc1.frequency.value = 110;
+    osc2.frequency.value = 220;
+    osc3.frequency.value = 55;
+
+    const det1 = audioCtx.createGain(); det1.gain.value = 0.22;
+    const det2 = audioCtx.createGain(); det2.gain.value = 0.18;
+    const det3 = audioCtx.createGain(); det3.gain.value = 0.10;
+
+    padGain = audioCtx.createGain();
+    padGain.gain.value = 0.18;
+
+    // gentle shimmer (lowpass + slight LFO)
+    const lp = audioCtx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 600;
+
+    const lfo = audioCtx.createOscillator();
+    lfo.type = "sine";
+    lfo.frequency.value = 0.08;
+    const lfoGain = audioCtx.createGain();
+    lfoGain.gain.value = 140;
+    lfo.connect(lfoGain);
+    lfoGain.connect(lp.frequency);
+
+    osc1.connect(det1); osc2.connect(det2); osc3.connect(det3);
+    det1.connect(lp); det2.connect(lp); det3.connect(lp);
+    lp.connect(padGain);
+    padGain.connect(master);
+
+    // Pulse (soft drum-ish) on an interval
+    pulseGain = audioCtx.createGain();
+    pulseGain.gain.value = 0.0;
+    pulseGain.connect(master);
+
+    function pulse(){
+      if(!state.audioOn) return;
+      const t = audioCtx.currentTime;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 140;
+      bp.Q.value = 1.2;
+
+      o.type = "sine";
+      o.frequency.setValueAtTime(140, t);
+      o.frequency.exponentialRampToValueAtTime(90, t + 0.08);
+
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.18, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+
+      o.connect(bp);
+      bp.connect(g);
+      g.connect(pulseGain);
+
+      o.start(t);
+      o.stop(t + 0.14);
+
+      setTimeout(pulse, 1300 + Math.random()*500);
+    }
+
+    osc1.start(); osc2.start(); osc3.start();
+    lfo.start();
+    isStarted = true;
+
+    // start pulses
+    setTimeout(pulse, 600);
+  }
+
+  function setMusic(on){
+    state.audioOn = on;
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(master.gain.value, now);
+    master.gain.linearRampToValueAtTime(on ? 0.55 : 0.0, now + 0.35);
+
+    // pulse gain stays modest
+    pulseGain.gain.setTargetAtTime(on ? 0.20 : 0.0, now, 0.12);
+    $("btnMusic").textContent = on ? "🎵 Музыка: вкл" : "🎵 Музыка: выкл";
+    $("btnMusic").setAttribute("aria-pressed", on ? "true" : "false");
+  }
+
+  function chimeVictory(){
+    if(!state.audioOn) return;
+    ensureAudio();
+    const t = audioCtx.currentTime;
+    const notes = [392, 494, 587, 784]; // G4 B4 D5 G5
+    notes.forEach((f,i)=>{
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 1800;
+
+      o.type = "sine";
+      o.frequency.value = f;
+
+      g.gain.setValueAtTime(0.0001, t + i*0.08);
+      g.gain.exponentialRampToValueAtTime(0.22, t + i*0.08 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i*0.08 + 0.50);
+
+      o.connect(lp); lp.connect(g); g.connect(master);
+      o.start(t + i*0.08);
+      o.stop(t + i*0.08 + 0.55);
+    });
+  }
+
+  // ---------- Particles (canvas) ----------
+  const canvas = $("fx");
+  const ctx = canvas.getContext("2d");
+  let W=0,H=0;
+  const motes = [];
+  const RUNE_SET = ["ᚠ","ᚱ","ᚨ","ᚷ","ᛉ","ᛇ","ᛞ","ᛟ"];
+
+  function resize(){
+    const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    W = canvas.width = Math.floor(innerWidth * dpr);
+    H = canvas.height = Math.floor(innerHeight * dpr);
+    canvas.style.width = innerWidth + "px";
+    canvas.style.height = innerHeight + "px";
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function spawn(n=1){
+    for(let i=0;i<n;i++){
+      motes.push({
+        x: Math.random()*innerWidth,
+        y: innerHeight + 20 + Math.random()*120,
+        r: 1 + Math.random()*2.2,
+        vy: 0.25 + Math.random()*0.65,
+        vx: (Math.random()-0.5)*0.25,
+        a: 0.18 + Math.random()*0.35,
+        t: Math.random()*1000,
+        rune: Math.random()<0.12 ? RUNE_SET[Math.floor(Math.random()*RUNE_SET.length)] : null
+      });
+    }
+  }
+  spawn(90);
+
+  function drawFx(){
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    // subtle vignette overlay
+    const g = ctx.createRadialGradient(innerWidth*0.5, innerHeight*0.45, 120, innerWidth*0.5, innerHeight*0.45, Math.max(innerWidth, innerHeight));
+    g.addColorStop(0,"rgba(0,0,0,0)");
+    g.addColorStop(1,"rgba(0,0,0,0.35)");
+    ctx.fillStyle=g;
+    ctx.fillRect(0,0,innerWidth,innerHeight);
+
+    for(const p of motes){
+      p.t += 0.9;
+      p.x += p.vx + Math.sin(p.t*0.01)*0.2;
+      p.y -= p.vy;
+      if(p.y < -40){
+        p.y = innerHeight + 40 + Math.random()*160;
+        p.x = Math.random()*innerWidth;
+      }
+
+      // glow dot
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(202,160,74,${p.a})`;
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fill();
+
+      // occasional teal shimmer
+      if(Math.random()<0.02){
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(46,230,214,${p.a*0.6})`;
+        ctx.arc(p.x+1.5, p.y-1.0, p.r*0.8, 0, Math.PI*2);
+        ctx.fill();
+      }
+
+      // runes
+      if(p.rune){
+        ctx.font = "14px Georgia";
+        ctx.fillStyle = `rgba(231,216,184,${p.a*0.7})`;
+        ctx.fillText(p.rune, p.x+6, p.y-6);
+      }
+    }
+    requestAnimationFrame(drawFx);
+  }
+  drawFx();
+
+  function burstFx(){
+    // burst near center for victory
+    for(let i=0;i<55;i++){
+      motes.push({
+        x: innerWidth*0.5 + (Math.random()-0.5)*120,
+        y: innerHeight*0.32 + (Math.random()-0.5)*80,
+        r: 1.2 + Math.random()*2.6,
+        vy: 0.4 + Math.random()*1.4,
+        vx: (Math.random()-0.5)*1.6,
+        a: 0.30 + Math.random()*0.40,
+        t: Math.random()*1000,
+        rune: Math.random()<0.22 ? RUNE_SET[Math.floor(Math.random()*RUNE_SET.length)] : null
+      });
+    }
+  }
+
+  // ---------- Navigation ----------
+  $("btnRestart").addEventListener("click", () => window.location.reload());
+
+  $("btnMusic").addEventListener("click", async () => {
+    try{
+      ensureAudio();
+      if(audioCtx.state === "suspended") await audioCtx.resume();
+      setMusic(!state.audioOn);
+    }catch(e){
+      alert("Музыка не включилась. Попробуй нажать ещё раз.");
+    }
+  });
+
+  $("goChar").addEventListener("click", () => show("sChar"));
+
+  // ---------- Character selection ----------
+  const classToast = $("classToast");
+  const goMemoryBtn = $("goMemory");
+  function selectClass(cls){
+    state.cls = cls;
+    const msg = cls === "warrior"
+      ? "Воин выбран. Твоя стойкость — щит."
+      : cls === "mage"
+      ? "Маг выбран. Твоя ясность — заклинание."
+      : "Плут выбран. Твоя хитрость — ключ.";
+    toast(classToast, msg, true);
+    goMemoryBtn.disabled = false;
+  }
+  $("classChoices").addEventListener("click", (e)=>{
+    const card = e.target.closest(".choice");
+    if(!card) return;
+    selectClass(card.dataset.class);
+  });
+  // keyboard accessibility
+  [...document.querySelectorAll("#classChoices .choice")].forEach(el=>{
+    el.addEventListener("keydown",(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); selectClass(el.dataset.class);} });
+  });
+
+  goMemoryBtn.addEventListener("click", () => show("sMemory"));
+
+  // ---------- Memory game ----------
+  const grid = $("grid");
+  const memoryToast = $("memoryToast");
+  const startMemoryBtn = $("startMemory");
+  const resetMemoryBtn = $("resetMemory");
+  const hintMemoryBtn = $("hintMemory");
+  const goRiddleBtn = $("goRiddle");
+  const photoInput = $("photoInput");
+  const photoNote = $("photoNote");
+
+  const defaultRunes = ["🜁","🜂","🜃","🜄"]; // 4 rune-like alchemy symbols
+
+  function shuffle(arr){
+    for(let i=arr.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [arr[i],arr[j]] = [arr[j],arr[i]];
+    }
+    return arr;
+  }
+
+  function buildDeck(){
+    state.matched = new Set();
+    state.flipped = [];
+    state.lock = false;
+    state.hintUsed = false;
+    goRiddleBtn.disabled = true;
+    clearToast(memoryToast);
+
+    // Build 4 pairs
+    const base = [];
+    if(state.photos.length === 4){
+      for(let i=0;i<4;i++){
+        base.push({ key: "p"+i, img: state.photos[i] });
+      }
+    }else{
+      for(let i=0;i<4;i++){
+        base.push({ key: "r"+i, rune: defaultRunes[i] });
+      }
+    }
+
+    const deck = [];
+    base.forEach(item=>{
+      deck.push({...item, id: cryptoRand()});
+      deck.push({...item, id: cryptoRand()});
+    });
+
+    state.deck = shuffle(deck);
+  }
+
+  function cryptoRand(){
+    // small unique-ish id
+    return Math.random().toString(16).slice(2) + Date.now().toString(16);
+  }
+
+  function renderGrid(){
+    grid.innerHTML = "";
+    state.deck.forEach((c, idx)=>{
+      const card = document.createElement("button");
+      card.className = "card";
+      card.type = "button";
+      card.setAttribute("aria-label", "Карточка " + (idx+1));
+      card.dataset.idx = idx;
+
+      const front = document.createElement("div");
+      front.className = "face front";
+      const rune = document.createElement("div");
+      rune.className = "rune";
+      rune.textContent = "ᚱ";
+      front.appendChild(rune);
+
+      const back = document.createElement("div");
+      back.className = "face back";
+
+      if(c.img){
+        const img = document.createElement("img");
+        img.src = c.img;
+        img.alt = "Фото";
+        back.appendChild(img);
+      }else{
+        const big = document.createElement("div");
+        big.className = "rune";
+        big.style.width = "78px";
+        big.style.height = "78px";
+        big.style.fontSize = "30px";
+        big.textContent = c.rune || "✦";
+        back.appendChild(big);
+      }
+
+      card.appendChild(front);
+      card.appendChild(back);
+      grid.appendChild(card);
+    });
+  }
+
+  function setCardState(idx, flipped){
+    const el = grid.querySelector(`.card[data-idx="${idx}"]`);
+    if(!el) return;
+    el.classList.toggle("flipped", flipped);
+  }
+
+  function setMatched(idx, matched){
+    const el = grid.querySelector(`.card[data-idx="${idx}"]`);
+    if(!el) return;
+    el.classList.toggle("matched", matched);
+  }
+
+  function canFlip(idx){
+    if(state.lock) return false;
+    if(state.matched.has(idx)) return false;
+    if(state.flipped.includes(idx)) return false;
+    return true;
+  }
+
+  function cardKey(idx){
+    return state.deck[idx].key;
+  }
+
+  function onFlip(idx){
+    if(!canFlip(idx)) return;
+    state.flipped.push(idx);
+    setCardState(idx, true);
+
+    if(state.flipped.length === 2){
+      state.lock = true;
+      const [a,b] = state.flipped;
+      const ok = cardKey(a) === cardKey(b);
+
+      setTimeout(()=>{
+        if(ok){
+          state.matched.add(a);
+          state.matched.add(b);
+          setMatched(a,true);
+          setMatched(b,true);
+          toast(memoryToast, "✨ Пара найдена. Руны приняли твою память.", true);
+          chimeVictory();
+
+          if(state.matched.size === 8){
+            toast(memoryToast, "🏆 Все пары собраны! Зал наполнился тёплым светом. Путь открыт.", true);
+            goRiddleBtn.disabled = false;
+            hintMemoryBtn.disabled = true;
+            burstFx();
+          }
+        }else{
+          setCardState(a,false);
+          setCardState(b,false);
+          toast(memoryToast, "Не совпало. Спокойно. Память собирается по кусочкам.", false);
+        }
+        state.flipped = [];
+        state.lock = false;
+      }, 650);
+    }
+  }
+
+  grid.addEventListener("click", (e)=>{
+    const card = e.target.closest(".card");
+    if(!card) return;
+    onFlip(Number(card.dataset.idx));
+  });
+
+  startMemoryBtn.addEventListener("click", async ()=>{
+    // Start music if user wants and audio context is blocked
+    if(state.audioOn){
+      try{
+        ensureAudio();
+        if(audioCtx.state === "suspended") await audioCtx.resume();
+      }catch{}
+    }
+    buildDeck();
+    renderGrid();
+    resetMemoryBtn.disabled = false;
+    hintMemoryBtn.disabled = false;
+    toast(memoryToast, "Открой две руны. Найди все 4 пары.", true);
+  });
+
+  resetMemoryBtn.addEventListener("click", ()=>{
+    buildDeck();
+    renderGrid();
+    toast(memoryToast, "Поле обновлено. Руны перемешались.", true);
+  });
+
+  hintMemoryBtn.addEventListener("click", ()=>{
+    if(state.hintUsed) return;
+    state.hintUsed = true;
+    hintMemoryBtn.disabled = true;
+
+    // briefly reveal all non-matched
+    const toReveal = [];
+    for(let i=0;i<state.deck.length;i++){
+      if(!state.matched.has(i)) toReveal.push(i);
+    }
+    toReveal.forEach(i => setCardState(i,true));
+    toast(memoryToast, "✨ Подсказка: руны раскрыли образы на мгновение.", true);
+
+    state.lock = true;
+    setTimeout(()=>{
+      toReveal.forEach(i => setCardState(i,false));
+      state.lock = false;
+    }, 1200);
+  });
+
+  $("useRunes").addEventListener("click", ()=>{
+    state.photos = [];
+    photoInput.value = "";
+    photoNote.textContent = "Ок: игра будет рунической (без фото).";
+    toast(memoryToast, "🔮 Будут руны вместо фото. Нажми «Начать испытание».", true);
+  });
+
+  photoInput.addEventListener("change", async ()=>{
+    const files = [...photoInput.files || []].slice(0,4);
+    if(files.length !== 4){
+      state.photos = [];
+      photoNote.textContent = "Нужно выбрать ровно 4 фото. Сейчас: " + files.length;
+      return;
+    }
+    const urls = await Promise.all(files.map(fileToDataURL));
+    state.photos = urls;
+    photoNote.textContent = "Готово: 4 фото выбраны. Пары будут из ваших фото.";
+    toast(memoryToast, "📸 Фото приняты. Нажми «Начать испытание».", true);
+  });
+
+  function fileToDataURL(file){
+    return new Promise((res, rej)=>{
+      const r = new FileReader();
+      r.onload = () => res(String(r.result));
+      r.onerror = rej;
+      r.readAsDataURL(file);
+    });
+  }
+
+  goRiddleBtn.addEventListener("click", () => show("sRiddle"));
+
+  // ---------- Riddle ----------
+  const riddleToast = $("riddleToast");
+  const goChoiceBtn = $("goChoice");
+  $("checkRiddle").addEventListener("click", ()=>{
+    const v = ($("riddleInput").value || "").trim().toLowerCase();
+    // Accept variants
+    const ok = ["память","памяти","memory"].includes(v);
+    if(ok){
+      state.riddleOk = true;
+      toast(riddleToast, "✅ Верно. Хранитель кивает: «Ты слышишь голос памяти»", true);
+      goChoiceBtn.disabled = false;
+      burstFx();
+      chimeVictory();
+    }else{
+      state.riddleOk = false;
+      toast(riddleToast, "Пока нет. Подсказка: это связано с моментами и тем, что нельзя терять.", false);
+      goChoiceBtn.disabled = true;
+    }
+  });
+  $("riddleInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter") $("checkRiddle").click(); });
+  goChoiceBtn.addEventListener("click", ()=> show("sChoice"));
+
+  // ---------- Choice ----------
+  const choiceToast = $("choiceToast");
+  const lockChoiceBtn = $("lockChoice");
+  const goFinalBtn = $("goFinal");
+
+  function selectPath(p){
+    state.path = p;
+    const label = p==="A" ? "путь силы" : p==="B" ? "путь разума" : "путь сердца";
+    toast(choiceToast, `Выбран ${label}. Теперь напиши коротко — почему.`, true);
+    lockChoiceBtn.disabled = false;
+  }
+
+  $("pathChoices").addEventListener("click", (e)=>{
+    const c = e.target.closest(".choice");
+    if(!c) return;
+    selectPath(c.dataset.path);
+  });
+  [...document.querySelectorAll("#pathChoices .choice")].forEach(el=>{
+    el.addEventListener("keydown",(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); selectPath(el.dataset.path);} });
+  });
+
+  $("whyInput").addEventListener("input", ()=>{
+    state.why = $("whyInput").value.trim();
+  });
+
+  lockChoiceBtn.addEventListener("click", ()=>{
+    state.why = $("whyInput").value.trim();
+    if(!state.path){
+      toast(choiceToast, "Сначала выбери путь.", false);
+      return;
+    }
+    if(!state.why){
+      toast(choiceToast, "Добавь пару слов: почему этот путь.", false);
+      return;
+    }
+    const label = state.path==="A" ? "силы" : state.path==="B" ? "разума" : "сердца";
+    toast(choiceToast, `✅ Выбор закреплён: путь ${label}. Печать поставлена.`, true);
+    goFinalBtn.disabled = false;
+    burstFx();
+    chimeVictory();
+  });
+
+  goFinalBtn.addEventListener("click", ()=>{
+    // meta summary
+    const clsLabel = state.cls==="warrior" ? "Воин" : state.cls==="mage" ? "Маг" : "Плут";
+    const pathLabel = state.path==="A" ? "Сила" : state.path==="B" ? "Разум" : "Сердце";
+    $("finalMeta").textContent = `Класс: ${clsLabel} • Путь: ${pathLabel} • Слова героя: «${state.why}»`;
+    show("sFinal");
+    burstFx();
+    chimeVictory();
+  });
+
+  // ---------- Final celebration ----------
+  $("celebrate").addEventListener("click", ()=>{
+    burstFx();
+    chimeVictory();
+    // extra: quick glow flash on background
+    document.body.animate([
+      { filter:"brightness(1)" },
+      { filter:"brightness(1.08)" },
+      { filter:"brightness(1)" }
+    ], { duration: 700, easing:"ease-out" });
+  });
+
+  // ---------- Safety: prevent starting memory without deck ----------
+  // (Handled by Start button)
+})();
+</script>
+</body>
+</html>
